@@ -1,0 +1,73 @@
+# Default configuration. Override anything from the CLI, e.g.
+#   python scripts/3_train_models.py --model vit --seed 7 --set train.epochs=10 data.num_workers=0
+seed: 42            # controls the lesion-grouped split AND all training randomness
+
+paths:
+  raw_dir: data/raw/ham10000                  # Kaggle HAM10000 (images + HAM10000_metadata.csv)
+  processed_dir: data/processed/ham10000      # resized image cache (created by script 1)
+  index_csv: data/ham10000_index.csv
+  split_dir: data/splits
+  outputs: outputs
+  external_dir: data/external/isic2019        # ISIC 2019 (only its BCN20000 images are used)
+  external_processed_dir: data/processed/bcn20000
+
+classes: [akiec, bcc, bkl, df, mel, nv, vasc]   # sorted HAM10000 'dx' codes; index = label id
+mel_class: mel                                  # class used for the melanoma-recall headline metric
+
+data:
+  img_size: 224
+  cache_size: 256       # images are resized once to cache_size x cache_size and cached as JPEG
+  num_workers: 4        # set to 0 on Windows if DataLoader workers crash
+
+# Four disjoint, lesion-grouped, class-stratified roles:
+#   train -> fine-tune the backbones      val  -> early stopping of the backbones
+#   meta  -> train the stacking / voting weights (backbones never saw these images)
+#   test  -> final reporting only
+split:
+  test_frac: 0.15
+  meta_frac: 0.15
+  val_frac: 0.10
+
+# All fine-tuned models. Names are keys used by scripts. timm_name must exist in timm.
+models:
+  vit:    {timm_name: vit_base_patch16_224.augreg_in21k_ft_in1k, pretrained: true}
+  swin:   {timm_name: swin_base_patch4_window7_224.ms_in22k_ft_in1k, pretrained: true}
+  beit:   {timm_name: beit_base_patch16_224.in22k_ft_in22k_in1k, pretrained: true}
+  effnet: {timm_name: efficientnet_b3.ra2_in1k, pretrained: true}   # CNN reference baseline
+
+ensemble: [vit, swin, beit]     # models fused by the stacking systems (effnet is a reference only)
+
+train:
+  epochs: 20
+  batch_size: 32
+  lr_backbone: 2.0e-5
+  lr_head: 1.0e-3
+  weight_decay: 0.05
+  warmup_epochs: 1
+  label_smoothing: 0.1
+  drop_path: 0.1
+  imbalance: class_weighted_ce   # class_weighted_ce | focal | weighted_sampler | none
+  class_weight_power: 0.5        # weight_c = (N / (K * n_c)) ** power  (1.0 = fully balanced)
+  focal_gamma: 2.0
+  patience: 5                    # early stopping on validation macro-F1
+  grad_clip: 1.0
+  amp: true                      # mixed precision (CUDA only)
+  save_checkpoints: true         # needed by scripts 7 (explain) and 8 (external)
+  max_train_samples: null        # debugging only
+
+meta:                            # stacking / meta-learner settings
+  cv_folds: 3                    # lesion-grouped CV inside the meta set for light tuning
+  xgb_search_iter: 12
+  class_weight_power: 0.5
+  pca_components: 256            # used only by the xgb_pca ablation
+  device: cpu                    # xgboost device: cpu | cuda
+  n_jobs: -1
+
+eval:
+  n_boot: 1000                   # lesion-level cluster bootstrap resamples
+  reference_system: xgb_concat   # proposed method; paired tests are against this
+  confusion_matrix_systems: [single_vit, single_swin, single_beit, soft_vote, mlp_concat, xgb_concat]
+
+explain:
+  n_samples_per_class: 1
+  n_misclassified_mel: 3

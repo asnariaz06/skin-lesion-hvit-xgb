@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "Skin Lesion Classification Using a Heterogeneous Vision Transformer Ensemble with XGBoost"
+type: software
+license: MIT
+date-released: "2026-12-15"
+authors:
+  - family-names: Kazmi
+    given-names: Mehjabeen
+  - family-names: Naeem
+    given-names: Hena
+  - family-names: Riaz
+    given-names: Asna
+repository-code: "https://github.com/<your-username>/skin-lesion-hvit-xgb"
+keywords:
+  - skin lesion classification
+  - vision transformer
+  - swin transformer
+  - BEiT
+  - XGBoost
+  - ensemble learning
+  - HAM10000

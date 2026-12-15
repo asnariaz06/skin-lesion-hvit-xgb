@@ -1,0 +1,68 @@
+# Tiny CPU configuration for checking that the whole pipeline runs end to end on SYNTHETIC data.
+# The numbers it produces are meaningless. Usage: see README "Smoke test".
+seed: 1
+
+paths:
+  raw_dir: data/synthetic/raw
+  processed_dir: data/synthetic/processed
+  index_csv: data/synthetic/index.csv
+  split_dir: data/synthetic/splits
+  outputs: outputs_smoke
+  external_dir: data/synthetic/external
+  external_processed_dir: data/synthetic/processed_ext
+
+classes: [akiec, bcc, bkl, df, mel, nv, vasc]
+mel_class: mel
+
+data:
+  img_size: 224
+  cache_size: 256
+  num_workers: 0
+
+split:
+  test_frac: 0.15
+  meta_frac: 0.15
+  val_frac: 0.10
+
+models:
+  vit:    {timm_name: vit_tiny_patch16_224, pretrained: false}
+  swin:   {timm_name: swin_tiny_patch4_window7_224, pretrained: false}
+  beit:   {timm_name: beit_base_patch16_224, pretrained: false}
+  effnet: {timm_name: efficientnet_b0, pretrained: false}
+
+ensemble: [vit, swin, beit]
+
+train:
+  epochs: 1
+  batch_size: 16
+  lr_backbone: 1.0e-4
+  lr_head: 1.0e-3
+  weight_decay: 0.05
+  warmup_epochs: 1
+  label_smoothing: 0.1
+  drop_path: 0.0
+  imbalance: class_weighted_ce
+  class_weight_power: 0.5
+  focal_gamma: 2.0
+  patience: 2
+  grad_clip: 1.0
+  amp: false
+  save_checkpoints: true
+  max_train_samples: null
+
+meta:
+  cv_folds: 2
+  xgb_search_iter: 2
+  class_weight_power: 0.5
+  pca_components: 16
+  device: cpu
+  n_jobs: 2
+
+eval:
+  n_boot: 50
+  reference_system: xgb_concat
+  confusion_matrix_systems: [single_vit, soft_vote, xgb_concat]
+
+explain:
+  n_samples_per_class: 1
+  n_misclassified_mel: 1

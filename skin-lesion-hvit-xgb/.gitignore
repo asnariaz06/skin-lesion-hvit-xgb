@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+# data and heavy artefacts (keep data/splits/*.csv: it is the reproducibility proof)
+data/raw/
+data/processed/
+data/external/
+data/synthetic/
+data/ham10000_index.csv
+outputs*/**/checkpoints/
+outputs*/**/features/
+*.pt
+*.joblib
+.DS_Store
